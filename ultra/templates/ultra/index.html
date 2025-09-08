@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Descargador YouTube Django</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #f4f6fa; }
+        .container { max-width: 440px; margin: 60px auto; background: #fff; border-radius: 11px; box-shadow: 0 2px 12px #0002; padding: 32px 22px; }
+        h1 { font-size: 2em; margin-bottom: 12px; }
+        input[type="text"] { width: 100%; padding: 13px; border-radius: 8px; border: 1px solid #bbc; margin-bottom: 18px; }
+        button { background: #1d72b8; color: white; border: none; border-radius: 8px; padding: 13px 33px; font-size: 1em; cursor: pointer; }
+        .progress { margin: 10px 0; }
+        .log { font-size: 1em; margin-top: 8px; color: #1b4332; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Descargar de YouTube</h1>
+    <form id="download-form">
+        <input type="text" name="url" id="url" placeholder="Pega el enlace aquí..." required>
+        <button type="submit">Descargar</button>
+    </form>
+    <div class="progress" id="progress"></div>
+    <div class="log" id="log"></div>
+</div>
+<script>
+    const form = document.getElementById('download-form');
+    const progressDiv = document.getElementById('progress');
+    const logDiv = document.getElementById('log');
+    let interval = null;
+
+    form.onsubmit = function(e) {
+        e.preventDefault();
+        fetch('/start_download', {
+            method: 'POST',
+            body: new URLSearchParams(new FormData(form)),
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) {
+                logDiv.textContent = data.error;
+            } else {
+                logDiv.textContent = "Descargando...";
+                interval = setInterval(getStatus, 1500);
+            }
+        });
+    }
+
+    function getStatus() {
+        fetch('/status')
+        .then(r => r.json())
+        .then(data => {
+            progressDiv.textContent = `Progreso: ${data.progress}%`;
+            logDiv.textContent = data.log;
+            if (data.status === "complete" || data.status === "error" || data.status === "idle") {
+                clearInterval(interval);
+            }
+        });
+    }
+</script>
+</body>
+</html>
